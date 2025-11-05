@@ -1,0 +1,39 @@
+
+
+services:
+  postgres:
+    image: postgres:13
+    container_name: postgres
+    restart: always
+    env_file:
+      - db.env
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  airflow:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    image: tmdb-airflow:latest
+    container_name: airflow
+    depends_on:
+      - postgres
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://vscode:vscode@postgres:5432/airflow_db
+    volumes:
+      - ../dags:/opt/airflow/dags
+      - ../data:/opt/airflow/data
+      - ../include:/opt/airflow/include
+    ports:
+      - "8080:8080"
+    command: bash -c "airflow db init && airflow webserver & airflow scheduler"
+    env_file:
+      - db.env
+    tty: true
+
+
+volumes:
+  postgres_data:
